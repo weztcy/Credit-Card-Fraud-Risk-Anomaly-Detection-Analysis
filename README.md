@@ -54,7 +54,7 @@ The primary dataset (`dataset/creditcard.csv`) is a single flat table of labeled
 
 ## Analytical Workflow
 
-The project follows the standardized 10-stage Data Analytics lifecycle, with every stage documented in `reports/` and backed by reproducible SQL artifacts in `script/`.
+The project follows the standardized 10-stage Data Analytics lifecycle, with every stage documented in `reports/` and backed by reproducible SQL artifacts in `scripts/`.
 
 | No. | Workflow | Status | Documentation |
 |---:|---|---|---|
@@ -71,7 +71,7 @@ The project follows the standardized 10-stage Data Analytics lifecycle, with eve
 
 ## Data Cleaning
 
-Data profiling in [03_data_quality.sql](script/03_data_quality.sql) confirmed `100%` structural completeness (`0` NULL, NaN, or Infinity values across all 31 columns) and `100%` domain validity (`0` negative `Time`, negative `Amount`, or invalid `Class` labels, and `0` conflicting class labels across identical feature vectors). The sole data hygiene issue requiring intervention was `1,081` exact 31-column duplicate excess rows (`0.3796%` of raw rows across `773` duplicate groups), which were isolated in `stg_transactions` and removed from `fact_transactions_clean` via [04_cleaning_transformation.sql](script/04_cleaning_transformation.sql) while preserving all statistical amount outliers and valid zero-amount authorization checks.
+Data profiling in [03_data_quality.sql](scripts/03_data_quality.sql) confirmed `100%` structural completeness (`0` NULL, NaN, or Infinity values across all 31 columns) and `100%` domain validity (`0` negative `Time`, negative `Amount`, or invalid `Class` labels, and `0` conflicting class labels across identical feature vectors). The sole data hygiene issue requiring intervention was `1,081` exact 31-column duplicate excess rows (`0.3796%` of raw rows across `773` duplicate groups), which were isolated in `stg_transactions` and removed from `fact_transactions_clean` via [04_cleaning_transformation.sql](scripts/04_cleaning_transformation.sql) while preserving all statistical amount outliers and valid zero-amount authorization checks.
 
 | Dataset Stage | Total Rows | Fraud Rows | Legitimate Rows | Fraud Rate (%) | Total Amount | Fraud Amount |
 |---|---:|---:|---:|---:|---:|---:|
@@ -86,7 +86,7 @@ Data profiling in [03_data_quality.sql](script/03_data_quality.sql) confirmed `1
 
 ## Data Transformation & Preparation
 
-In [04_cleaning_transformation.sql](script/04_cleaning_transformation.sql) and [07_views.sql](script/07_views.sql), the deduplicated transaction table was enriched with temporal cycle decompositions, monetary risk tiers, and unsupervised multivariate PCA anomaly scores without modifying the source dataset.
+In [04_cleaning_transformation.sql](scripts/04_cleaning_transformation.sql) and [07_views.sql](scripts/07_views.sql), the deduplicated transaction table was enriched with temporal cycle decompositions, monetary risk tiers, and unsupervised multivariate PCA anomaly scores without modifying the source dataset.
 
 | Derived Variable | SQL Logic | Data Type | Analytical Purpose |
 |---|---|---|---|
@@ -106,7 +106,7 @@ In [04_cleaning_transformation.sql](script/04_cleaning_transformation.sql) and [
 
 ## Statistical Analysis
 
-Two-class statistical separation across all `283,726` unique transactions (`283,253` Legitimate vs. `473` Fraud) was evaluated in [06_analysis.sql](script/06_analysis.sql) using Pearson correlation (`r`), pooled effect size (Cohen's *d*), and Welch's unequal-variance *t*-statistic, supplemented by `NTILE(10)` decile lift analysis on `pca_l2_norm`.
+Two-class statistical separation across all `283,726` unique transactions (`283,253` Legitimate vs. `473` Fraud) was evaluated in [06_analysis.sql](scripts/06_analysis.sql) using Pearson correlation (`r`), pooled effect size (Cohen's *d*), and Welch's unequal-variance *t*-statistic, supplemented by `NTILE(10)` decile lift analysis on `pca_l2_norm`.
 
 | Rank | Feature | Pearson `r` | Legit Mean | Fraud Mean | Cohen's `d` | Welch `t` | Signal Direction |
 |---:|---|---:|---:|---:|---:|---:|---|
@@ -156,10 +156,10 @@ Key fields across the raw source log (`raw_transactions`) and the analytical fac
 
 ## SQL Queries
 
-The analytical pipeline relies on modular, PostgreSQL-compatible SQL scripts in `script/`. Below is the 4-tier operational triage classification logic from [07_views.sql](script/07_views.sql) that powers both `vw_risk_triage_summary` and the interactive drill-down dashboard:
+The analytical pipeline relies on modular, PostgreSQL-compatible SQL scripts in `scripts/`. Below is the 4-tier operational triage classification logic from [07_views.sql](scripts/07_views.sql) that powers both `vw_risk_triage_summary` and the interactive drill-down dashboard:
 
 ```sql
--- 4-Tier Rule-Based Anomaly Triage (vw_risk_triage_summary in script/07_views.sql)
+-- 4-Tier Rule-Based Anomaly Triage (vw_risk_triage_summary in scripts/07_views.sql)
 SELECT
     s.risk_tier,
     COUNT(*) AS tx_count,
@@ -189,7 +189,7 @@ GROUP BY s.risk_tier, b.total_tx, b.total_fraud, b.total_fraud_amt
 ORDER BY MIN(s.risk_tier);
 ```
 
-Full SQL source scripts: [01_schema.sql](script/01_schema.sql) | [02_load_data.sql](script/02_load_data.sql) | [03_data_quality.sql](script/03_data_quality.sql) | [04_cleaning_transformation.sql](script/04_cleaning_transformation.sql) | [05_eda.sql](script/05_eda.sql) | [06_analysis.sql](script/06_analysis.sql) | [07_views.sql](script/07_views.sql).
+Full SQL source scripts: [01_schema.sql](scripts/01_schema.sql) | [02_load_data.sql](scripts/02_load_data.sql) | [03_data_quality.sql](scripts/03_data_quality.sql) | [04_cleaning_transformation.sql](scripts/04_cleaning_transformation.sql) | [05_eda.sql](scripts/05_eda.sql) | [06_analysis.sql](scripts/06_analysis.sql) | [07_views.sql](scripts/07_views.sql).
 
 ## Data Pipeline & ETL
 
@@ -236,7 +236,7 @@ The full-page dashboard layout opens with a global filter toolbar and five execu
 - **Dashboard Source Application:** [dashboard/sql/](dashboard/sql/)
 - **DuckDB Query Layer:** [dashboard/sql/src/lib/db.ts](dashboard/sql/src/lib/db.ts)
 - **Full-Page Dashboard Export:** [dashboard/exports/dashboard_full-page.png](dashboard/exports/dashboard_full-page.png)
-- **Backing SQL Views:** [script/07_views.sql](script/07_views.sql)
+- **Backing SQL Views:** [scripts/07_views.sql](scripts/07_views.sql)
 
 ## Data Visualizations
 
@@ -258,7 +258,7 @@ Comparing `99.8333%` legitimate transactions against `0.1667%` fraudulent events
 
 ![Slide 03 — Five Core Analytical Questions](screenshots/Slide%2003.webp)
 
-This framework slide structures the investigation around five measurable SQL questions: peak temporal risk windows, dominant monetary loss segments, strongest PCA separating axes, priority queue density, and long-term threshold drift control. Each analytical branch maps directly to reproducible queries in `script/05_eda.sql` and `script/06_analysis.sql`.
+This framework slide structures the investigation around five measurable SQL questions: peak temporal risk windows, dominant monetary loss segments, strongest PCA separating axes, priority queue density, and long-term threshold drift control. Each analytical branch maps directly to reproducible queries in `scripts/05_eda.sql` and `scripts/06_analysis.sql`.
 
 ### Slide 04 — Dataset Architecture & 48-Hour Scope
 
@@ -377,13 +377,13 @@ To reproduce the DuckDB analytical database, CSV exports, and interactive Next.j
    ```
 2. **Place the raw dataset (`creditcard.csv`) inside `dataset/` and build the DuckDB analytical database by executing scripts `01` through `07` in sequence:**
    ```bash
-   duckdb dataset/creditcard_fraud.duckdb < script/01_schema.sql
-   duckdb dataset/creditcard_fraud.duckdb < script/02_load_data.sql
-   duckdb dataset/creditcard_fraud.duckdb < script/03_data_quality.sql
-   duckdb dataset/creditcard_fraud.duckdb < script/04_cleaning_transformation.sql
-   duckdb dataset/creditcard_fraud.duckdb < script/05_eda.sql
-   duckdb dataset/creditcard_fraud.duckdb < script/06_analysis.sql
-   duckdb dataset/creditcard_fraud.duckdb < script/07_views.sql
+   duckdb dataset/creditcard_fraud.duckdb < scripts/01_schema.sql
+   duckdb dataset/creditcard_fraud.duckdb < scripts/02_load_data.sql
+   duckdb dataset/creditcard_fraud.duckdb < scripts/03_data_quality.sql
+   duckdb dataset/creditcard_fraud.duckdb < scripts/04_cleaning_transformation.sql
+   duckdb dataset/creditcard_fraud.duckdb < scripts/05_eda.sql
+   duckdb dataset/creditcard_fraud.duckdb < scripts/06_analysis.sql
+   duckdb dataset/creditcard_fraud.duckdb < scripts/07_views.sql
    ```
 3. **Install dashboard dependencies and launch the interactive Next.js SQL dashboard:**
    ```bash
